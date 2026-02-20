@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EarnBD Pro | Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Hind+Siliguri:wght@400;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif; background-color: #0f172a; color: #f1f5f9; }
+        .premium-card { background: linear-gradient(145deg, #1e293b, #0f172a); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .lang-bn { display: none; }
+        .timer-bar { transition: width 1s linear; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <nav class="sticky top-0 z-50 bg-[#0f172a]/80 backdrop-blur-xl border-b border-white/5 p-4">
+        <div class="max-w-xl mx-auto flex justify-between items-center">
+            <h1 class="font-extrabold text-xl tracking-tighter">Earn<span class="text-blue-500">BD</span></h1>
+            <button onclick="toggleLang()" id="langBtn" class="text-[10px] font-bold uppercase border border-white/20 px-3 py-1 rounded-full">Switch to বাংলা</button>
+        </div>
+    </nav>
+
+    <main class="max-w-xl mx-auto p-6 pb-32 space-y-6">
+        <section class="premium-card rounded-[2rem] p-8 text-center shadow-2xl">
+            <p class="text-slate-400 text-xs font-semibold uppercase tracking-widest mb-2 lang-en">Current Balance</p>
+            <p class="text-slate-400 text-xs font-semibold uppercase tracking-widest mb-2 lang-bn">বর্তমান ব্যালেন্স</p>
+            <h2 class="text-5xl font-black text-white italic">৳<span id="balDisplay">0.00</span></h2>
+        </section>
+
+        <div id="taskGrid" class="space-y-4"></div>
+    </main>
+
+    <div id="withdrawModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm">
+        <div class="premium-card w-full max-w-sm rounded-[2rem] p-8 border-blue-500/20">
+            <h3 class="text-xl font-bold mb-4 lang-en">Withdraw Funds</h3>
+            <h3 class="text-xl font-bold mb-4 lang-bn">টাকা উত্তোলন</h3>
+            <input type="tel" id="payoutNum" placeholder="bKash/Nagad Number" class="w-full bg-slate-800 border border-white/10 rounded-xl p-3 mb-4 outline-none focus:border-blue-500">
+            <button onclick="processWithdrawal()" class="w-full bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg">Submit Request</button>
+            <button onclick="closeModal()" class="w-full mt-2 text-slate-500 text-sm">Cancel</button>
+        </div>
+    </div>
+
+    <footer class="fixed bottom-0 left-0 right-0 p-6 bg-[#0f172a]/90 backdrop-blur-md border-t border-white/5">
+        <button onclick="openModal()" class="max-w-xl mx-auto w-full bg-blue-600 text-white font-bold py-4 rounded-2xl shadow-blue-600/20 shadow-lg flex justify-center items-center gap-2">
+            <span class="lang-en">Request Payout (Min ৳500)</span>
+            <span class="lang-bn">টাকা উত্তোলন (৫০০ টাকা সর্বনিম্ন)</span>
+        </button>
+    </footer>
+
+    <script>
+        const links = ["https://omg10.com/4/10633505", "https://omg10.com/4/10633496", "https://omg10.com/4/10633507", "https://omg10.com/4/10633509", "https://omg10.com/4/10633510", "https://omg10.com/4/10633512", "https://omg10.com/4/10633513", "https://omg10.com/4/10633514", "https://omg10.com/4/10633516", "https://omg10.com/4/10633517"];
+        
+        let balance = parseFloat(localStorage.getItem('user_balance')) || 0;
+        let currentLang = 'en';
+
+        document.getElementById('balDisplay').innerText = balance.toFixed(2);
+
+        // Generate Tasks
+        const taskGrid = document.getElementById('taskGrid');
+        links.forEach((link, i) => {
+            const reward = (i % 2 === 0) ? 2.50 : 3.00;
+            taskGrid.innerHTML += `
+                <div class="premium-card rounded-3xl p-6">
+                    <div class="flex justify-between mb-4">
+                        <span class="text-[10px] text-slate-500 font-bold uppercase">Task #${i+1}</span>
+                        <span class="text-xl font-black text-white italic">৳${reward.toFixed(2)}</span>
+                    </div>
+                    <div id="status-${i}" class="hidden mb-4 h-1 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="bar-${i}" class="timer-bar h-full bg-blue-500 w-0"></div>
+                    </div>
+                    <a href="${link}" target="_blank" onclick="startTimer(${i}, ${reward})" id="btn-${i}" class="block w-full text-center py-3 rounded-xl border border-blue-500/30 text-blue-500 font-bold text-sm hover:bg-blue-600 hover:text-white transition-all">Start Task</a>
+                </div>`;
+        });
+
+        function startTimer(id, amt) {
+            document.getElementById(`btn-${id}`).classList.add('hidden');
+            document.getElementById(`status-${id}`).classList.remove('hidden');
+            let count = 0;
+            const timer = setInterval(() => {
+                count++;
+                document.getElementById(`bar-${id}`).style.width = `${(count/60)*100}%`;
+                if (count >= 60) {
+                    clearInterval(timer);
+                    balance += amt;
+                    saveData();
+                    document.getElementById(`status-${id}`).innerHTML = `<div class="text-green-500 text-center font-bold text-sm">✓ Completed</div>`;
+                }
+            }, 1000);
+        }
+
+        function saveData() {
+            localStorage.setItem('user_balance', balance);
+            document.getElementById('balDisplay').innerText = balance.toFixed(2);
+        }
+
+        function toggleLang() {
+            currentLang = currentLang === 'en' ? 'bn' : 'en';
+            document.querySelectorAll('.lang-en').forEach(el => el.style.display = currentLang === 'en' ? 'inline' : 'none');
+            document.querySelectorAll('.lang-bn').forEach(el => el.style.display = currentLang === 'bn' ? 'inline' : 'none');
+            document.getElementById('langBtn').innerText = currentLang === 'en' ? 'Switch to বাংলা' : 'Switch to English';
+        }
+
+        function openModal() { document.getElementById('withdrawModal').classList.remove('hidden'); }
+        function closeModal() { document.getElementById('withdrawModal').classList.add('hidden'); }
+
+        function processWithdrawal() {
+            const num = document.getElementById('payoutNum').value;
+            if (balance < 500) { alert("Minimum ৳500 required!"); return; }
+            if (num.length < 11) { alert("Invalid Number!"); return; }
+            
+            // Logic to send data to your Google Sheet would go here
+            alert("Withdrawal request sent for " + num);
+            balance -= 500;
+            saveData();
+            closeModal();
+        }
+    </script>
+</body>
+</html>
